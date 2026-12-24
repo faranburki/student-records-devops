@@ -26,6 +26,7 @@ spec:
       labels:
         app: postgres
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: postgres
           image: postgres:18-alpine
@@ -49,8 +50,8 @@ spec:
               command: [sh, -c, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
             periodSeconds: 5
           resources:
-            requests: { cpu: 50m, memory: 96Mi }
-            limits: { cpu: 500m, memory: 384Mi }
+            requests: { cpu: 50m, memory: 96Mi, ephemeral-storage: 50Mi }
+            limits: { cpu: 500m, memory: 384Mi, ephemeral-storage: 500Mi }
       volumes:
         - name: data
           persistentVolumeClaim:
