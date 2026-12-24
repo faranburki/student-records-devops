@@ -14,6 +14,8 @@ case "${1:-}" in
       --query 'StoppingInstances[].[InstanceId,CurrentState.Name]'
     ;;
   start)
+    # A server that is still shutting down cannot be started yet.
+    aws ec2 wait instance-stopped --region us-east-1 --instance-ids $ids
     aws ec2 start-instances --region us-east-1 --instance-ids $ids --output table \
       --query 'StartingInstances[].[InstanceId,CurrentState.Name]'
     aws ec2 wait instance-status-ok --region us-east-1 --instance-ids $ids
