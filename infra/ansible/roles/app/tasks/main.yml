@@ -1,0 +1,102 @@
+- name: Install kubectl, Minikube and socat
+  block:
+    - name: Install socat
+      ansible.builtin.apt:
+        name: socat
+    - name: Download Minikube
+      ansible.builtin.get_url:
+        url: https://storage.googleapis.com/minikube/releases/{{ minikube_version }}/minikube-linux-amd64
+        checksum: sha256:https://storage.googleapis.com/minikube/releases/{{ minikube_version }}/minikube-linux-amd64.sha256
+        dest: /usr/local/bin/minikube
+        mode: "0755"
+    - name: Download kubectl
+      ansible.builtin.get_url:
+        url: https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/amd64/kubectl
+        checksum: sha256:https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/amd64/kubectl.sha256
+        dest: /usr/local/bin/kubectl
+        mode: "0755"
+
+- name: Create the SSH folder
+  ansible.builtin.file:
+    path: /home/deploy/.ssh
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0700"
+
+- name: Let Jenkins log in as the deploy user, only from inside the private network
+  ansible.builtin.copy:
+    dest: /home/deploy/.ssh/authorized_keys
+    content: |
+      from="10.57.1.0/24" {{ hostvars['ci-server'].jenkins_public_key }}
+    owner: deploy
+    group: deploy
+    mode: "0600"
+
+- name: Create the project folder
+  ansible.builtin.file:
+    path: /opt/student-records
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0750"
+
+- name: Get the project code
+  ansible.builtin.git:
+    repo: "{{ repo_url }}"
+    dest: /opt/student-records
+    version: "{{ repo_branch }}"
+    force: true
+  become_user: deploy
+
+- name: Write the app passwords
+  ansible.builtin.template:
+    src: env.j2
+    dest: /opt/student-records/.env
+    owner: deploy
+    group: deploy
+    mode: "0600"
+
+- name: Run the three tiers with Docker Compose
+  ansible.builtin.command:
+    cmd: docker compose up --detach --build --wait
+    chdir: /opt/student-records
+  become_user: deploy
+  register: compose
+  changed_when: "'Started' in compose.stderr or 'Recreated' in compose.stderr"
+
+- name: Install the Minikube and Kubernetes API services
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    mode: "0644"
+  loop: [minikube.service, kubernetes-api.service]
+
+- name: Start Kubernetes (takes a few minutes the first time)
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+  loop: [minikube.service, kubernetes-api.service]
+
+- name: Give Prometheus read access to Kubernetes metrics
+  ansible.builtin.command:
+    cmd: kubectl apply -f k8s/monitoring
+    chdir: /opt/student-records
+  become_user: deploy
+  register: apply
+  changed_when: "'created' in apply.stdout or 'configured' in apply.stdout"
+
+- name: Read the Prometheus token and the cluster certificate
+  ansible.builtin.shell: |
+    kubectl -n monitoring get secret prometheus-token -o jsonpath='{.data.token}'
+    echo
+    kubectl -n monitoring get secret prometheus-token -o jsonpath='{.data.ca\.crt}'
+  become_user: deploy
+  register: prometheus_access
+  changed_when: false
+  until: prometheus_access.stdout_lines | length == 2
+  retries: 10
+  delay: 3
+  no_log: true

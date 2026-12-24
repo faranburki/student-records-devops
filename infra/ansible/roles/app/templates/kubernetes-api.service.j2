@@ -1,0 +1,11 @@
+[Unit]
+Description=Pass the Kubernetes API to the private network, for Prometheus
+After=minikube.service
+
+[Service]
+ExecStart=/usr/bin/socat TCP-LISTEN:6443,fork,reuseaddr TCP:192.168.49.2:8443
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
