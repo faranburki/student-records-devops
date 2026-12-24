@@ -108,7 +108,12 @@ pipeline {
     always {
       junit testResults: 'reports/*.xml', allowEmptyResults: true
       archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
-      sh 'docker image prune --all --force --filter until=48h > /dev/null'
+      // Keep the disk of the CI server from filling up. The images are safe in ECR.
+      sh '''
+        docker image rm "$BACKEND_IMAGE" "$FRONTEND_IMAGE" > /dev/null 2>&1 || true
+        docker image prune --force > /dev/null
+        docker builder prune --force --keep-storage 3GB > /dev/null
+      '''
     }
   }
 }
