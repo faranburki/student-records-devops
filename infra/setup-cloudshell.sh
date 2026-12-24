@@ -8,11 +8,12 @@ mkdir -p ~/.local/bin
 
 if ! ~/.local/bin/terraform version 2> /dev/null | grep "v$version" > /dev/null; then
   tmp=$(mktemp -d)
-  cd "$tmp"
+  pushd "$tmp" > /dev/null
   curl -fsSO "https://releases.hashicorp.com/terraform/$version/$file"
   curl -fsS "https://releases.hashicorp.com/terraform/$version/terraform_${version}_SHA256SUMS" |
     grep " $file\$" | sha256sum --check --quiet
   unzip -qo "$file" terraform -d ~/.local/bin
+  popd > /dev/null
   rm -rf "$tmp"
 fi
 
