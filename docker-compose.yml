@@ -21,6 +21,7 @@ services:
     build: app/backend
     image: ${BACKEND_IMAGE:-student-records-backend:local}
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
     environment:
       DB_HOST: db
       DB_NAME: ${DB_NAME}
@@ -38,6 +39,7 @@ services:
     build: app/frontend
     image: ${FRONTEND_IMAGE:-student-records-frontend:local}
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
     ports:
       - "8080:8080"
     networks: [web]
