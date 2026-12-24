@@ -17,7 +17,11 @@ if ! ~/.local/bin/terraform version 2> /dev/null | grep "v$version" > /dev/null;
   rm -rf "$tmp"
 fi
 
-python3 -m pip install --quiet --user ansible-core
+if [ ! -x ~/.local/bin/ansible-playbook ]; then
+  python3 -m venv ~/.local/ansible
+  ~/.local/ansible/bin/pip install --quiet --disable-pip-version-check ansible-core
+  ln -sf ~/.local/ansible/bin/ansible ~/.local/ansible/bin/ansible-playbook ~/.local/bin/
+fi
 [ -f ~/.ssh/student-records ] || ssh-keygen -q -t ed25519 -N "" -C student-records -f ~/.ssh/student-records
 
 ~/.local/bin/terraform version | head -1
