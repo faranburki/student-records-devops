@@ -420,7 +420,7 @@
             "showPoints": "never"
           },
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           }
         },
         "overrides": []
@@ -481,7 +481,7 @@
             "showPoints": "never"
           },
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           }
         },
         "overrides": []
@@ -533,7 +533,7 @@
             "showPoints": "never"
           },
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           }
         },
         "overrides": []
@@ -585,7 +585,7 @@
             "showPoints": "never"
           },
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           }
         },
         "overrides": []
@@ -638,7 +638,7 @@
           },
           "max": 1,
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           }
         },
         "overrides": []
@@ -690,7 +690,7 @@
             "showPoints": "never"
           },
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           }
         },
         "overrides": []
@@ -742,7 +742,7 @@
             "showPoints": "never"
           },
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           }
         },
         "overrides": []
@@ -795,10 +795,56 @@
           },
           "max": 100,
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ci"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "monitoring"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -848,10 +894,56 @@
           },
           "max": 100,
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ci"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "monitoring"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -901,10 +993,56 @@
           },
           "max": 100,
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ci"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "monitoring"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
