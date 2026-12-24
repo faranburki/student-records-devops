@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  infrastructure:
+    name: Check Terraform and Ansible
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+      - name: Check Terraform
+        working-directory: infra/terraform
+        run: |
+          terraform fmt -check
+          terraform init -backend=false -input=false
+          terraform validate
+      - name: Check Ansible
+        working-directory: infra/ansible
+        run: |
+          pipx install ansible-core > /dev/null
+          ansible-playbook --syntax-check --inventory localhost, site.yml
+
+  build-scan-test:
+    name: Build, scan and test
+    runs-on: ubuntu-latest
+    env:
+      BACKEND_IMAGE: student-records-backend:ci
+      FRONTEND_IMAGE: student-records-frontend:ci
+    steps:
+      - uses: actions/checkout@v7
+      - name: Unit tests
+        run: scripts/unit-tests.sh
+      - name: Build images
+        run: |
+          docker build --tag "$BACKEND_IMAGE" app/backend
+          docker build --tag "$FRONTEND_IMAGE" app/frontend
+      - name: Trivy scan
+        run: |
+          scripts/trivy-scan.sh "$BACKEND_IMAGE" backend
+          scripts/trivy-scan.sh "$FRONTEND_IMAGE" frontend
+      - name: UI tests
+        run: scripts/ui-tests.sh
+      - name: Save the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: reports/
