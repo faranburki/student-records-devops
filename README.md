@@ -78,6 +78,8 @@ prints all the links. Jenkins then finds the repository and runs the first deplo
 | Limit them to one address again | `infra/up.sh YOUR_IP/32` |
 | Stop the servers to save credit | `infra/power.sh stop` |
 | Start them again | `infra/power.sh start` |
+| Show scaling, self-healing and saved data | `infra/demo.sh scale`, `heal`, `data` |
+| Take the app down to test the alert, then bring it back | `infra/demo.sh outage`, `recover` |
 | See the app login password (user `admin`) | `cat infra/ansible/.secrets/app_admin_password` |
 | Delete everything | `infra/destroy.sh` |
 

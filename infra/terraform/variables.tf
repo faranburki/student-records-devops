@@ -32,7 +32,7 @@ variable "servers" {
   }))
   default = {
     app        = { instance_type = "c7i-flex.large", disk_gb = 25 }
-    ci         = { instance_type = "m7i-flex.large", disk_gb = 30 }
+    ci         = { instance_type = "m7i-flex.large", disk_gb = 40 }
     monitoring = { instance_type = "t3.small", disk_gb = 12 }
   }
 }
