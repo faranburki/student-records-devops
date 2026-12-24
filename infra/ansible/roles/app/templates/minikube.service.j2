@@ -1,0 +1,16 @@
+[Unit]
+Description=Minikube (Kubernetes)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=deploy
+ExecStart=/usr/local/bin/minikube start --driver=docker --cpus=2 --memory=2500 --ports=30080:30080 --wait=all
+ExecStop=/usr/local/bin/minikube stop
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

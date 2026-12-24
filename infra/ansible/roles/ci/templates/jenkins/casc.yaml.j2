@@ -1,0 +1,50 @@
+jenkins:
+  systemMessage: "Student Records pipeline. This Jenkins is set up from code by Ansible."
+  numExecutors: 1
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: ${JENKINS_ADMIN_PASSWORD}
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: true
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: sonar-token
+              secret: ${SONAR_TOKEN}
+              description: SonarQube analysis token
+
+unclassified:
+  location:
+    url: http://{{ ansible_host }}:8080/
+
+jobs:
+  - script: |
+      multibranchPipelineJob('student-records') {
+        displayName('Student Records')
+        description('Runs by itself when main, dev or a demo branch gets a new commit')
+        branchSources {
+          branchSource {
+            source {
+              git {
+                id('student-records')
+                remote('{{ repo_url }}')
+                traits {
+                  gitBranchDiscovery()
+                  headRegexFilter { regex('main|dev|demo/.*') }
+                }
+              }
+            }
+          }
+        }
+        triggers {
+          periodicFolderTrigger { interval('2m') }
+        }
+      }

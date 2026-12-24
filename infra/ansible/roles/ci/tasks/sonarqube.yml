@@ -1,0 +1,90 @@
+- name: Wait for SonarQube
+  ansible.builtin.uri:
+    url: http://localhost:9000/api/system/status
+  register: sonar_status
+  until: sonar_status.json is defined and sonar_status.json.status == "UP"
+  retries: 60
+  delay: 5
+
+- name: Check if the default password was already changed
+  ansible.builtin.uri:
+    url: http://localhost:9000/api/authentication/validate
+    url_username: admin
+    url_password: "{{ sonar_admin_password }}"
+    force_basic_auth: true
+  register: sonar_login
+  no_log: true
+
+- name: Change the default password
+  ansible.builtin.uri:
+    url: http://localhost:9000/api/users/change_password
+    method: POST
+    url_username: admin
+    url_password: admin
+    force_basic_auth: true
+    body_format: form-urlencoded
+    body:
+      login: admin
+      previousPassword: admin
+      password: "{{ sonar_admin_password }}"
+    status_code: 204
+  when: not sonar_login.json.valid
+  changed_when: true
+  no_log: true
+
+- name: Create the project and a strict quality gate
+  ansible.builtin.uri:
+    url: http://localhost:9000/api/{{ item.path }}
+    method: POST
+    url_username: admin
+    url_password: "{{ sonar_admin_password }}"
+    force_basic_auth: true
+    body_format: form-urlencoded
+    body: "{{ item.body }}"
+    status_code: [200, 204, 400] # 400 means it was already there from an earlier run
+  register: sonar_setup
+  changed_when: sonar_setup.status != 400 and item.create | default(true)
+  loop:
+    - { path: settings/set, create: false, body: { key: sonar.forceAuthentication, value: "false" } }
+    - { path: projects/create, body: { project: student-records, name: Student Records, mainBranch: main } }
+    - { path: qualitygates/create, body: { name: Semester project } }
+    - { path: qualitygates/create_condition, body: { gateName: Semester project, metric: vulnerabilities, op: GT, error: "0" } }
+    - { path: qualitygates/create_condition, body: { gateName: Semester project, metric: bugs, op: GT, error: "0" } }
+    - { path: qualitygates/create_condition, body: { gateName: Semester project, metric: coverage, op: LT, error: "70" } }
+    - { path: qualitygates/set_as_default, create: false, body: { name: Semester project } }
+  loop_control:
+    label: "{{ item.path }} {{ item.body.metric | default('') }}"
+
+- name: Check if Jenkins already has a SonarQube token
+  ansible.builtin.stat:
+    path: /opt/ci/sonar_token
+  register: token_file
+
+- name: Create a SonarQube token for Jenkins
+  when: not token_file.stat.exists
+  block:
+    - name: Generate the token
+      ansible.builtin.uri:
+        url: http://localhost:9000/api/user_tokens/generate
+        method: POST
+        url_username: admin
+        url_password: "{{ sonar_admin_password }}"
+        force_basic_auth: true
+        body_format: form-urlencoded
+        body:
+          name: jenkins-{{ ansible_facts.date_time.epoch }}
+          type: GLOBAL_ANALYSIS_TOKEN
+      register: sonar_token
+      no_log: true
+    - name: Save the token
+      ansible.builtin.copy:
+        dest: /opt/ci/sonar_token
+        content: "{{ sonar_token.json.token }}"
+        mode: "0600"
+      no_log: true
+
+- name: Read the token
+  ansible.builtin.slurp:
+    src: /opt/ci/sonar_token
+  register: saved_token
+  no_log: true

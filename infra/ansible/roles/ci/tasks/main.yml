@@ -1,0 +1,98 @@
+- name: Raise the memory map limit that SonarQube needs
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/90-sonarqube.conf
+    content: "vm.max_map_count=524288\n"
+    mode: "0644"
+  register: sysctl_file
+
+- name: Apply the new limit
+  ansible.builtin.command: sysctl --system
+  when: sysctl_file.changed
+  changed_when: true
+
+- name: Find the Docker group id
+  ansible.builtin.getent:
+    database: group
+    key: docker
+
+- name: Create folders
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    mode: "0750"
+  loop:
+    - { path: /opt/ci, owner: root }
+    - { path: /opt/ci/jenkins, owner: root }
+    - { path: /var/jenkins_home, owner: "1000" }
+    - { path: /var/jenkins_home/.ssh, owner: "1000" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Create the key Jenkins uses to deploy
+  ansible.builtin.command: ssh-keygen -q -t ed25519 -N "" -C jenkins -f /var/jenkins_home/.ssh/deploy_key
+  args:
+    creates: /var/jenkins_home/.ssh/deploy_key
+
+- name: Let Jenkins read its key
+  ansible.builtin.file:
+    path: /var/jenkins_home/.ssh/deploy_key
+    owner: "1000"
+    mode: "0600"
+
+- name: Read the public part of the key
+  ansible.builtin.slurp:
+    src: /var/jenkins_home/.ssh/deploy_key.pub
+  register: public_key
+
+- name: Remember it for the app server
+  ansible.builtin.set_fact:
+    jenkins_public_key: "{{ public_key.content | b64decode | trim }}"
+
+- name: Copy the Jenkins and SonarQube settings
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /opt/ci/{{ item }}
+    mode: "0644"
+  loop:
+    - docker-compose.yml
+    - jenkins/Dockerfile
+    - jenkins/plugins.txt
+    - jenkins/casc.yaml
+
+- name: Write the SonarQube database password
+  ansible.builtin.copy:
+    dest: /opt/ci/sonar.env
+    content: "SONAR_DB_PASSWORD={{ sonar_db_password }}\n"
+    mode: "0600"
+
+- name: Start SonarQube
+  ansible.builtin.command:
+    cmd: docker compose --env-file sonar.env up --detach sonarqube
+    chdir: /opt/ci
+  register: sonar_up
+  changed_when: "'Started' in sonar_up.stderr"
+
+- name: Set up SonarQube
+  ansible.builtin.include_tasks: sonarqube.yml
+
+- name: Write the Jenkins passwords
+  ansible.builtin.template:
+    src: jenkins.env.j2
+    dest: /opt/ci/jenkins.env
+    mode: "0600"
+
+- name: Build and start Jenkins
+  ansible.builtin.command:
+    cmd: docker compose --env-file sonar.env up --detach --build jenkins
+    chdir: /opt/ci
+  register: jenkins_up
+  changed_when: "'Started' in jenkins_up.stderr"
+
+- name: Wait for Jenkins
+  ansible.builtin.uri:
+    url: http://localhost:8080/login
+  register: jenkins_status
+  until: jenkins_status.status == 200
+  retries: 40
+  delay: 5

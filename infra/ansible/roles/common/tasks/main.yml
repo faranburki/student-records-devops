@@ -1,0 +1,55 @@
+- name: Install Docker and tools
+  ansible.builtin.apt:
+    name:
+      - acl # lets Ansible run tasks as the deploy user
+      - docker.io
+      - docker-buildx
+      - docker-compose-v2
+      - gettext-base
+      - git
+      - prometheus-node-exporter
+      - unattended-upgrades
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the deploy user
+  ansible.builtin.user:
+    name: deploy
+    shell: /bin/bash
+    groups: docker
+    append: true
+
+- name: Limit the size of container logs
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    mode: "0644"
+    content: |
+      {
+        "log-driver": "json-file",
+        "log-opts": { "max-size": "10m", "max-file": "3" }
+      }
+  notify: Restart Docker
+
+- name: Create a 2 GB swap file
+  ansible.builtin.shell: |
+    fallocate -l 2G /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+  args:
+    creates: /swapfile
+
+- name: Keep the swap file after a restart
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: /swapfile none swap sw 0 0
+
+- name: Start Docker and the metrics service on boot
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: [docker, prometheus-node-exporter]
+
+- name: Apply Docker settings now
+  ansible.builtin.meta: flush_handlers
