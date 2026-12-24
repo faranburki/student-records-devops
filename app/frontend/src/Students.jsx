@@ -26,7 +26,7 @@ export default function Students({ token, onSessionEnd }) {
   const load = useCallback(
     () =>
       api
-        .list(token, search)
+        .list(token, "") // bug on purpose: the search text is ignored
         .then(setStudents)
         .catch(handleError)
         .finally(() => setLoading(false)),
