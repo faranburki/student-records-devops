@@ -61,7 +61,7 @@ case "${1:-}" in
     k scale deployment/frontend --replicas=2
     k rollout status deployment/frontend
     k scale deployment/backend --replicas=2
-    curl -s -o /dev/null -w 'App answers with HTTP status %{http_code}\n' "$app"
+    curl -s --retry 15 --retry-all-errors --retry-delay 1 -o /dev/null -w 'App answers with HTTP status %{http_code}\n' "$app"
     ;;
   *) echo "Usage: infra/demo.sh pods | scale | heal | data | outage | recover"; exit 1 ;;
 esac

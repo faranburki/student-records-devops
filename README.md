@@ -14,34 +14,7 @@ from AWS CloudShell in the browser.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  dev[Developer] -->|push, pull request| gh[GitHub]
-  gh --> actions[GitHub Actions]
-  gh --> jenkins
-
-  subgraph aws[AWS, created by Terraform and set up by Ansible]
-    subgraph ci[CI server]
-      jenkins[Jenkins] --> sonar[SonarQube]
-      jenkins --> checks[Trivy, Playwright, Selenium]
-    end
-    ecr[(Amazon ECR)]
-    subgraph app[App server]
-      k8s[Kubernetes: website, API, database]
-      compose[Docker Compose copy]
-    end
-    subgraph mon[Monitoring server]
-      prom[Prometheus] --> graf[Grafana]
-      prom --> alert[Alertmanager]
-    end
-    checks -->|images| ecr --> k8s
-    jenkins -->|deploy| k8s
-    prom -.->|metrics| app
-    prom -.->|metrics| ci
-  end
-
-  user[User] --> k8s
-```
+![Architecture: GitHub, the CI server, the app server and the monitoring server](docs/architecture.png)
 
 ## Where each tool is used
 
