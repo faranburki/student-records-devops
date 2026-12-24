@@ -1,0 +1,55 @@
+name: student-records
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?see .env.example}
+      POSTGRES_USER: ${DB_USER:?see .env.example}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?see .env.example}
+    volumes:
+      - db-data:/var/lib/postgresql
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: app/backend
+    image: ${BACKEND_IMAGE:-student-records-backend:local}
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?see .env.example}
+      ADMIN_USER: ${ADMIN_USER:?see .env.example}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?see .env.example}
+    networks: [web, data]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: app/frontend
+    image: ${FRONTEND_IMAGE:-student-records-frontend:local}
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    networks: [web]
+    depends_on:
+      backend:
+        condition: service_healthy
+
+# The website cannot reach the database directly, only the backend can.
+networks:
+  web:
+  data:
+    internal: true
+
+volumes:
+  db-data:
