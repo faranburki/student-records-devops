@@ -61,6 +61,8 @@
   ansible.builtin.command:
     cmd: docker compose up --detach --build --wait
     chdir: /opt/student-records
+  environment:
+    BUILDX_NO_DEFAULT_ATTESTATIONS: "1" # same files give the same image, so nothing restarts for no reason
   become_user: deploy
   register: compose
   changed_when: "'Started' in compose.stderr or 'Recreated' in compose.stderr"

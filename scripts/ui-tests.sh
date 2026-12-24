@@ -30,7 +30,7 @@ run_suite() {
     --volume "$PWD/reports:/reports" "$image"
 }
 
-compose up --detach --no-build --wait --wait-timeout 180
+compose up --detach --no-build --quiet-pull --wait --wait-timeout 180
 
 status=0
 run_suite playwright || status=1

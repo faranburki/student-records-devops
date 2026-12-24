@@ -86,6 +86,8 @@
   ansible.builtin.command:
     cmd: docker compose --env-file sonar.env up --detach --build jenkins
     chdir: /opt/ci
+  environment:
+    BUILDX_NO_DEFAULT_ATTESTATIONS: "1" # same files give the same image, so nothing restarts for no reason
   register: jenkins_up
   changed_when: "'Started' in jenkins_up.stderr"
 

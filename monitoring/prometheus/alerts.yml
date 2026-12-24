@@ -29,6 +29,13 @@ groups:
         annotations:
           summary: "Memory on the {{ $labels.server }} server is at {{ $value | printf \"%.0f\" }}%"
 
+      - alert: DiskAlmostFull
+        expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) > 90
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Disk on the {{ $labels.server }} server is {{ $value | printf \"%.0f\" }}% full"
+
       - alert: PodRestarting
         expr: increase(kube_pod_container_status_restarts_total{namespace="student-records"}[15m]) > 2
         labels: { severity: warning }
