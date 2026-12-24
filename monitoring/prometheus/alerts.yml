@@ -1,0 +1,36 @@
+groups:
+  - name: student-records
+    rules:
+      - alert: AppDown
+        expr: probe_success{site="app"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: The Student Records app on Kubernetes is not answering
+
+      - alert: ToolDown
+        expr: probe_success{site=~"jenkins|sonarqube"} == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.site }} is not answering"
+
+      - alert: HighCPU
+        expr: 100 * (1 - avg by (server) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 85
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "CPU on the {{ $labels.server }} server is at {{ $value | printf \"%.0f\" }}%"
+
+      - alert: HighMemory
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 92
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Memory on the {{ $labels.server }} server is at {{ $value | printf \"%.0f\" }}%"
+
+      - alert: PodRestarting
+        expr: increase(kube_pod_container_status_restarts_total{namespace="student-records"}[15m]) > 2
+        labels: { severity: warning }
+        annotations:
+          summary: "Pod {{ $labels.pod }} keeps restarting"
