@@ -5,7 +5,7 @@ services:
     build: jenkins
     restart: unless-stopped
     ports: ["8080:8080"]
-    group_add: ["{{ getent_group.docker[1] }}"]
+    group_add: ["{{ ansible_facts.getent_group.docker[1] }}"]
     env_file: [jenkins.env]
     environment:
       CASC_JENKINS_CONFIG: /etc/jenkins/casc.yaml
