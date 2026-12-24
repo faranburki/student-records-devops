@@ -8,10 +8,14 @@ resource "aws_key_pair" "ansible" {
 }
 
 resource "aws_instance" "server" {
-  for_each               = var.servers
-  ami                    = data.aws_ssm_parameter.ubuntu.insecure_value
-  instance_type          = each.value.instance_type
-  subnet_id              = aws_subnet.public.id
+  for_each      = var.servers
+  ami           = data.aws_ssm_parameter.ubuntu.insecure_value
+  instance_type = each.value.instance_type
+  subnet_id     = aws_subnet.public.id
+
+  # Visitors must reach the app, so a public address is needed. The security groups decide who gets in.
+  associate_public_ip_address = true # NOSONAR
+
   vpc_security_group_ids = [aws_security_group.server[each.key].id]
   key_name               = aws_key_pair.ansible.key_name
   iam_instance_profile   = try(aws_iam_instance_profile.server[each.key].name, null)

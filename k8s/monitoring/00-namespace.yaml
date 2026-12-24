@@ -1,0 +1,5 @@
+# The 00 makes kubectl create this before the files that need it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
