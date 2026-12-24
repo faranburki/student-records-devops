@@ -1,0 +1,16 @@
+repo_url: https://github.com/faranburki/student-records-devops.git
+repo_branch: main
+
+minikube_version: v1.39.0
+kubectl_version: v1.37.4
+
+# Passwords are generated on the first run and kept outside Git, on the machine that runs Ansible.
+secrets_dir: "{{ inventory_dir }}/.secrets"
+db_password: "{{ lookup('ansible.builtin.password', secrets_dir ~ '/db_password length=32 chars=ascii_letters,digits') }}"
+jwt_secret: "{{ lookup('ansible.builtin.password', secrets_dir ~ '/jwt_secret length=64 chars=ascii_letters,digits') }}"
+app_admin_password: "{{ lookup('ansible.builtin.password', secrets_dir ~ '/app_admin_password length=16 chars=ascii_letters,digits') }}"
+jenkins_admin_password: "{{ lookup('ansible.builtin.password', secrets_dir ~ '/jenkins_admin_password length=20 chars=ascii_letters,digits') }}"
+grafana_admin_password: "{{ lookup('ansible.builtin.password', secrets_dir ~ '/grafana_admin_password length=20 chars=ascii_letters,digits') }}"
+sonar_db_password: "{{ lookup('ansible.builtin.password', secrets_dir ~ '/sonar_db_password length=32 chars=ascii_letters,digits') }}"
+# SonarQube wants upper case, lower case, a number and a symbol.
+sonar_admin_password: "{{ lookup('ansible.builtin.password', secrets_dir ~ '/sonar_admin_password length=20 chars=ascii_letters,digits') }}aA1!"

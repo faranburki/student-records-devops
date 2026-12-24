@@ -1,0 +1,20 @@
+# Added on top of docker-compose.yml by scripts/ui-tests.sh.
+# No published ports and no saved data, so test runs never clash or leave anything behind.
+services:
+  db:
+    volumes: !override []
+    tmpfs:
+      - /var/lib/postgresql
+
+  frontend:
+    ports: !reset []
+
+  selenium:
+    image: selenium/standalone-chromium:4.55.0
+    shm_size: 1gb
+    networks: [web]
+    healthcheck:
+      test: ["CMD", "/opt/bin/check-grid.sh", "--host", "0.0.0.0", "--port", "4444"]
+      interval: 5s
+      timeout: 5s
+      retries: 20

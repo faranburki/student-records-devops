@@ -1,0 +1,100 @@
+{% set app = hostvars['app-server'].private_ip %}
+{% set ci = hostvars['ci-server'].private_ip %}
+{% macro kubernetes_access() %}
+    scheme: https
+    authorization:
+      credentials_file: /etc/prometheus/kubernetes-token
+    tls_config:
+      ca_file: /etc/prometheus/kubernetes-ca.crt
+      server_name: kubernetes.default.svc
+{% endmacro %}
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: [alertmanager:9093]
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+
+  - job_name: servers
+    static_configs:
+      - targets: ["{{ app }}:9100"]
+        labels: { server: app }
+      - targets: ["{{ ci }}:9100"]
+        labels: { server: ci }
+      - targets: ["{{ private_ip }}:9100"]
+        labels: { server: monitoring }
+
+  # Opens each website like a visitor would and records if it worked.
+  - job_name: websites
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ["http://{{ app }}:30080/api/health"]
+        labels: { site: app }
+      - targets: ["http://{{ app }}:8080/api/health"]
+        labels: { site: app-docker-compose }
+      - targets: ["http://{{ ci }}:8080/login"]
+        labels: { site: jenkins }
+      - targets: ["http://{{ ci }}:9000/api/system/status"]
+        labels: { site: sonarqube }
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # Every backend pod, found through the Kubernetes API and read through it.
+  - job_name: backend-pods
+{{ kubernetes_access() }}
+    kubernetes_sd_configs:
+      - role: pod
+        api_server: "https://{{ app }}:6443"
+        authorization:
+          credentials_file: /etc/prometheus/kubernetes-token
+        tls_config:
+          ca_file: /etc/prometheus/kubernetes-ca.crt
+          server_name: kubernetes.default.svc
+        namespaces:
+          names: [student-records]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_app, __meta_kubernetes_pod_phase]
+        regex: backend;Running
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_name]
+        regex: (.+)
+        target_label: __metrics_path__
+        replacement: /api/v1/namespaces/student-records/pods/$1:3000/proxy/metrics
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: instance
+      - target_label: __address__
+        replacement: "{{ app }}:6443"
+
+  # CPU and memory of every container in Kubernetes.
+  - job_name: kubernetes-containers
+{{ kubernetes_access() }}
+    metrics_path: /api/v1/nodes/minikube/proxy/metrics/cadvisor
+    static_configs:
+      - targets: ["{{ app }}:6443"]
+
+  # Number of pods, restarts and replicas.
+  - job_name: kube-state-metrics
+{{ kubernetes_access() }}
+    metrics_path: /api/v1/namespaces/monitoring/services/kube-state-metrics:8080/proxy/metrics
+    honor_labels: true
+    static_configs:
+      - targets: ["{{ app }}:6443"]

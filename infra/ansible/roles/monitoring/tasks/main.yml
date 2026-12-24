@@ -1,0 +1,58 @@
+- name: Copy the monitoring files
+  ansible.builtin.copy:
+    src: "{{ inventory_dir }}/../../monitoring/"
+    dest: /opt/monitoring/
+    mode: "0644"
+    directory_mode: "0755"
+  register: files
+
+- name: Write the Prometheus settings with the server addresses
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: /opt/monitoring/prometheus/prometheus.yml
+    mode: "0644"
+  register: settings
+
+- name: Give Prometheus its Kubernetes access
+  ansible.builtin.copy:
+    dest: /opt/monitoring/prometheus/{{ item.name }}
+    content: "{{ hostvars['app-server'].prometheus_access.stdout_lines[item.line] | b64decode }}"
+    owner: "65534" # the user Prometheus runs as
+    mode: "0400"
+  loop:
+    - { name: kubernetes-token, line: 0 }
+    - { name: kubernetes-ca.crt, line: 1 }
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: Write the Grafana password
+  ansible.builtin.copy:
+    dest: /opt/monitoring/grafana.env
+    content: "GF_SECURITY_ADMIN_PASSWORD={{ grafana_admin_password }}\n"
+    mode: "0600"
+
+- name: Start the monitoring containers
+  ansible.builtin.command:
+    cmd: docker compose up --detach --remove-orphans
+    chdir: /opt/monitoring
+  register: monitoring_up
+  changed_when: "'Started' in monitoring_up.stderr"
+
+- name: Load changed settings
+  ansible.builtin.command:
+    cmd: docker compose restart prometheus alertmanager grafana
+    chdir: /opt/monitoring
+  when: files.changed or settings.changed
+  changed_when: true
+
+- name: Wait for Prometheus and Grafana
+  ansible.builtin.uri:
+    url: "{{ item }}"
+  register: ready
+  until: ready.status == 200
+  retries: 40
+  delay: 3
+  loop:
+    - http://localhost:9090/-/ready
+    - http://localhost:3000/api/health

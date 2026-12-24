@@ -1,0 +1,9 @@
+# Alerts are shown on the Alertmanager page. To also get an email or a Slack message,
+# add email_configs or slack_configs to this receiver.
+route:
+  receiver: alertmanager-page
+  group_by: [alertname]
+  group_wait: 10s
+
+receivers:
+  - name: alertmanager-page

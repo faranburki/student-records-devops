@@ -1,0 +1,30 @@
+- name: All servers (packages, Docker, users, metrics)
+  hosts: all
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Wait until the server answers
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+    - name: Wait until the first boot is finished
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+    - name: Read server facts
+      ansible.builtin.setup:
+  roles: [common]
+
+- name: CI server (Jenkins and SonarQube)
+  hosts: ci
+  become: true
+  roles: [ci]
+
+- name: App server (Docker Compose and Kubernetes)
+  hosts: app
+  become: true
+  roles: [app]
+
+- name: Monitoring server (Prometheus, Grafana, Alertmanager)
+  hosts: monitoring
+  become: true
+  roles: [monitoring]
