@@ -15,9 +15,9 @@ pipeline {
     stage('Checkout') {
       steps {
         deleteDir()
-        checkout scm
         script {
-          env.IMAGE_TAG = "${env.BRANCH_NAME.replace('/', '-')}-${env.BUILD_NUMBER}-${env.GIT_COMMIT.take(7)}"
+          env.COMMIT = checkout(scm).GIT_COMMIT
+          env.IMAGE_TAG = "${env.BRANCH_NAME.replace('/', '-')}-${env.BUILD_NUMBER}-${env.COMMIT.take(7)}"
           env.BACKEND_IMAGE = "${env.ECR_REGISTRY}/student-records-backend:${env.IMAGE_TAG}"
           env.FRONTEND_IMAGE = "${env.ECR_REGISTRY}/student-records-frontend:${env.IMAGE_TAG}"
         }
@@ -96,7 +96,7 @@ pipeline {
             set -e
             cd /opt/student-records
             git fetch --quiet origin
-            git checkout --quiet --force $GIT_COMMIT
+            git checkout --quiet --force $COMMIT
             scripts/deploy-k8s.sh $ECR_REGISTRY $IMAGE_TAG
           "
         '''
